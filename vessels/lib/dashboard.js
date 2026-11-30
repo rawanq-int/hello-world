@@ -106,7 +106,7 @@ export function dashboardPage(STYLE) {
   function initMap() {
     if (map || !window.L) return;
     map = L.map('map', { worldCopyJump: true }).setView([-4.6, 55.5], 4);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
     layer = L.layerGroup().addTo(map);
   }
 

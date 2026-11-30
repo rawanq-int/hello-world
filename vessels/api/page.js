@@ -43,6 +43,9 @@ function loginPage({ error, notConfigured }) {
 
 export default function handler(req, res) {
   securityHeaders(res);
+  // OpenStreetMap's tile policy requires browsers to send a Referer, so HTML pages use the
+  // browser default: other sites see only our origin (no paths), never "no-referrer".
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('X-Robots-Tag', 'noindex');
   if (getSessionSafe(req)) return res.status(200).send(dashboardPage(STYLE));
