@@ -2,6 +2,22 @@
 // Prints only status codes, item counts and field names. Never prints data or the key.
 // Never fails the build. Only runs when MARAD_PROBE=1, to avoid ~30 Marad calls per deploy.
 import { probeEndpoints, maradConfigured } from '../lib/marad.js';
+import { fetchCatches, greenfishConfigured } from '../lib/greenfish.js';
+
+// GreenFish: one call per build, logs counts and species names only.
+try {
+  if (greenfishConfigured()) {
+    const r = await fetchCatches({ days: 30 });
+    const species = [...new Set(r.catches.map((c) => c.species))];
+    const tonnes = r.catches.reduce((t, c) => t + c.weightT, 0);
+    console.log(`[greenfish-check] ${r.range.start}..${r.range.end}: ${r.catches.length} catches, ${tonnes.toFixed(1)} t, ${r.vesselPositions.length} vessels with positions, species: ${species.join(', ') || '-'}`);
+  } else {
+    console.log('[greenfish-check] GREENFISH_API_KEY not available in this build; skipping.');
+  }
+} catch (err) {
+  console.log('[greenfish-check] ' + err.message);
+}
+
 
 try {
   if (process.env.MARAD_PROBE !== '1') {

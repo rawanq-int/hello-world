@@ -238,7 +238,7 @@ export async function probeEndpoints() {
   };
 }
 
-export async function fetchVesselLocations() {
+export async function fetchVesselLocations({ withLocation = true } = {}) {
   const list = await maradGet('/api/vessels/getVessels');
   if (!Array.isArray(list)) {
     const err = new Error('Marad\'s vessel list was not in the expected format');
@@ -249,6 +249,7 @@ export async function fetchVesselLocations() {
   const vessels = await mapLimit(list, CONCURRENCY, async (v) => {
     const name = field(v, 'name') ?? 'Unnamed vessel';
     const number = field(v, 'number') ?? null;
+    if (!withLocation) return { name, number, location: [], lat: null, lon: null, error: null };
     try {
       const data = await maradGet('/api/LocationData?vesselName=' + encodeURIComponent(name));
       const entries = (Array.isArray(data) ? data : [])

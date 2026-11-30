@@ -12,7 +12,8 @@ export default async function handler(req, res) {
     });
   }
   try {
-    const { vessels } = await fetchVesselLocations();
+    const url = new URL(req.url, 'http://x');
+    const { vessels } = await fetchVesselLocations({ withLocation: url.searchParams.get('locations') !== '0' });
     return res.status(200).json({ vessels, fetchedAt: new Date().toISOString() });
   } catch (err) {
     return res.status(502).json({ error: err.message, fieldsSeen: err.fields });

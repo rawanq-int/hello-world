@@ -1,4 +1,5 @@
 import { getSession, credentialsConfigured, securityHeaders } from '../lib/auth.js';
+import { dashboardPage } from '../lib/dashboard.js';
 
 const STYLE = `
   :root { --bg:#f5f6f4; --panel:#fff; --ink:#18201d; --muted:#66706b; --line:#e1e5e2; --accent:#1d5a73; --accent-ink:#fff; --bad:#a3312b; }
@@ -40,99 +41,11 @@ function loginPage({ error, notConfigured }) {
 </div></div></body></html>`;
 }
 
-function dashboardPage() {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vessel locations</title><meta name="robots" content="noindex"><style>${STYLE}</style></head>
-<body><div class="wrap">
-  <div class="top">
-    <div><h1>Vessel locations</h1><div class="muted" id="status">Loading from Marad…</div></div>
-    <div class="actions">
-      <button id="refresh">Refresh</button>
-      <form method="post" action="/api/logout"><button type="submit">Sign out</button></form>
-    </div>
-  </div>
-  <div class="card" style="padding:0; overflow-x:auto">
-    <table>
-      <thead><tr><th>Vessel</th><th>Number</th><th>Location</th><th>Map</th></tr></thead>
-      <tbody id="rows"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
-    </table>
-  </div>
-  <p class="error" id="error" hidden></p>
-</div>
-<script>
-  const rows = document.getElementById('rows');
-  const statusEl = document.getElementById('status');
-  const errorEl = document.getElementById('error');
-
-  function cell(text, cls) {
-    const td = document.createElement('td');
-    if (cls) td.className = cls;
-    td.textContent = text;
-    return td;
-  }
-
-  async function load() {
-    statusEl.textContent = 'Loading from Marad…';
-    errorEl.hidden = true;
-    try {
-      const res = await fetch('/api/vessels', { cache: 'no-store' });
-      if (res.status === 401) { location.reload(); return; }
-      const data = await res.json();
-      if (!res.ok) throw Object.assign(new Error(data.error || 'Request failed'), { fields: data.fieldsSeen });
-      rows.innerHTML = '';
-      if (!data.vessels.length) {
-        rows.innerHTML = '<tr><td colspan="4" class="muted">Marad returned no vessels.</td></tr>';
-      }
-      for (const v of data.vessels) {
-        const tr = document.createElement('tr');
-        tr.append(cell(v.name), cell(v.number || '—', 'num'));
-        const locTd = document.createElement('td');
-        if (v.error) {
-          locTd.textContent = 'Could not load: ' + v.error;
-          locTd.className = 'error';
-        } else if (!v.location.length) {
-          locTd.textContent = 'No location data in Marad';
-          locTd.className = 'muted';
-        } else {
-          for (const item of v.location) {
-            const line = document.createElement('div');
-            const label = document.createElement('span');
-            label.className = 'muted';
-            label.textContent = item.label + ': ';
-            line.append(label, document.createTextNode(item.value));
-            locTd.append(line);
-          }
-        }
-        tr.append(locTd);
-        const mapTd = document.createElement('td');
-        if (v.lat !== null) {
-          const a = document.createElement('a');
-          a.href = 'https://www.openstreetmap.org/?mlat=' + v.lat + '&mlon=' + v.lon + '#map=8/' + v.lat + '/' + v.lon;
-          a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'View';
-          mapTd.append(a);
-        } else { mapTd.textContent = '—'; }
-        tr.append(mapTd);
-        rows.append(tr);
-      }
-      statusEl.textContent = data.vessels.length + ' vessels · updated ' + new Date(data.fetchedAt).toLocaleTimeString();
-    } catch (e) {
-      rows.innerHTML = '<tr><td colspan="4" class="muted">No data.</td></tr>';
-      statusEl.textContent = 'Could not load vessel locations';
-      errorEl.textContent = e.message + (e.fields && e.fields.length ? ' Fields Marad sent: ' + e.fields.join(', ') : '');
-      errorEl.hidden = false;
-    }
-  }
-  document.getElementById('refresh').addEventListener('click', load);
-  load();
-</script>
-</body></html>`;
-}
-
 export default function handler(req, res) {
   securityHeaders(res);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('X-Robots-Tag', 'noindex');
-  if (getSessionSafe(req)) return res.status(200).send(dashboardPage());
+  if (getSessionSafe(req)) return res.status(200).send(dashboardPage(STYLE));
   const url = new URL(req.url, 'http://x');
   return res.status(200).send(loginPage({ error: url.searchParams.has('error'), notConfigured: !credentialsConfigured() }));
 }
